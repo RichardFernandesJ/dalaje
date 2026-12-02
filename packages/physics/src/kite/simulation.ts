@@ -3,6 +3,7 @@ import { defaultPhysicsConfig, type PhysicsConfig } from '../config/index';
 import { WindEngine } from '../wind/index';
 import { HybridController, neutralInput, type ControlInput } from './controller';
 import { createKite, stepKite } from './KitePhysics';
+import { StringLine } from '../string/StringLine';
 import { SimpleTether, type LineForceSource } from './tether';
 import type { AeroResult, KiteState } from './types';
 
@@ -15,7 +16,7 @@ export class KiteSimulation {
   readonly wind: WindEngine;
   readonly controller: HybridController;
   readonly kite: KiteState;
-  line: LineForceSource & { reelBy?(mps: number, dt: number): void };
+  line: LineForceSource;
   input: ControlInput = neutralInput();
   time = 0;
   tick = 0;
@@ -26,11 +27,12 @@ export class KiteSimulation {
     public readonly config: PhysicsConfig = defaultPhysicsConfig,
     public readonly anchor: Vec3 = { x: 0, y: 0, z: 1.5 },
     kiteStart?: Vec3,
+    lineModel: 'xpbd' | 'simple' = 'xpbd',
   ) {
     this.wind = new WindEngine(config.wind);
     this.controller = new HybridController(config.control);
-    this.line = new SimpleTether(anchor, config.tether);
     const start = kiteStart ?? { x: anchor.x + 12, y: anchor.y, z: anchor.z + 12 };
+    this.line = lineModel === 'simple' ? new SimpleTether(anchor, config.tether) : new StringLine(anchor, config.line, config.world, start);
     this.kite = createKite(start);
   }
 
@@ -50,7 +52,10 @@ export class KiteSimulation {
 
     for (let i = 0; i < n; i++) {
       const wind = this.wind.sample(this.kite.position, this.time);
-      const lineForce = this.kite.connected ? this.line.forceOnKite(this.kite.position, this.kite.velocity) : { x: 0, y: 0, z: 0 };
+      const t = this.time;
+      const lineForce = this.kite.connected
+        ? this.line.step(h, this.kite.position, this.kite.velocity, (p) => this.wind.sample(p, t))
+        : { x: 0, y: 0, z: 0 };
       this.lastAero = stepKite(this.kite, this.config.kite, this.config.world, { wind, lineForce, command: out.command }, h);
       this.time += h;
     }

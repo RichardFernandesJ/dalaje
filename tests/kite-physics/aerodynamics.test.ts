@@ -83,7 +83,7 @@ describe('KitePhysics — gravidade e integração', () => {
 
   it('a velocidade de queda converge por causa do arrasto (velocidade terminal)', () => {
     const sim = new KiteSimulation(mergeConfig({ wind: { baseSpeed: 0, gustAmplitude: 0, turbulenceIntensity: 0, baseUpdraft: 0 } }), vec3(0, 0, 0), vec3(0, 0, 500));
-    sim.line = { releasedLength: 0, tension: 0, reel() {}, forceOnKite: () => vec3() };
+    sim.line = { releasedLength: 0, tension: 0, reel() {}, step: () => vec3() };
     sim.run(10);
     const v10 = -sim.kite.velocity.z;
     sim.run(5);
@@ -95,7 +95,7 @@ describe('KitePhysics — gravidade e integração', () => {
 
   it('pipa não atravessa o chão e fica em estado "grounded"', () => {
     const sim = new KiteSimulation(mergeConfig({ wind: { baseSpeed: 0, gustAmplitude: 0, turbulenceIntensity: 0, baseUpdraft: 0 } }), vec3(0, 0, 0), vec3(0, 0, 3));
-    sim.line = { releasedLength: 0, tension: 0, reel() {}, forceOnKite: () => vec3() };
+    sim.line = { releasedLength: 0, tension: 0, reel() {}, step: () => vec3() };
     sim.run(5);
     expect(sim.kite.position.z).toBeGreaterThanOrEqual(0);
     expect(sim.kite.flight).toBe('grounded');
@@ -114,7 +114,7 @@ describe('KitePhysics — estabilidade e resposta à linha', () => {
     const cfg = mergeConfig({ wind: { gustAmplitude: 0, turbulenceIntensity: 0, directionDriftDeg: 0 } });
     const sim = new KiteSimulation(cfg);
     // vento constante: pipa parada no ar (sem linha) é arrastada; ângulo depende só da orientação
-    sim.line = { releasedLength: 0, tension: 0, reel() {}, forceOnKite: () => vec3() };
+    sim.line = { releasedLength: 0, tension: 0, reel() {}, step: () => vec3() };
     sim.kite.position = { x: 0, y: 0, z: 1000 };
     sim.run(3);
     const a = sim.lastAero!.angleOfAttack * (180 / Math.PI);

@@ -42,6 +42,25 @@ export interface TetherConfig {
   maxTension: number; // N, apenas para telemetria/limite da Etapa 2
 }
 
+/** Linha física XPBD (StringPhysics). Fórmulas em docs/etapa-3-fisica-da-linha.md. */
+export interface LineConfig {
+  totalLength: number; // m, comprimento total no carretel
+  initialLength: number; // m, comprimento liberado no início
+  minLength: number; // m, mínimo liberado
+  segmentLength: number; // m, comprimento-alvo de cada segmento (o primeiro, junto ao carretel, varia)
+  linearDensity: number; // kg/m (massa por segmento = densidade * comprimento)
+  axialStiffness: number; // N, EA: compliance do segmento = comprimento / EA (elasticidade)
+  bendCompliance: number; // m/N, flexibilidade: maior = mais mole
+  bendStraightness: number; // 0..1, corda do trio de partículas que ainda não sofre resistência
+  damping: number; // 1/s, amortecimento interno da velocidade
+  diameter: number; // m
+  dragCoefficient: number; // arrasto transversal do vento sobre a linha
+  maxStrength: number; // N, resistência máxima à tração (usada pelo CuttingSystem, Etapa 4)
+  reelSpeed: number; // m/s
+  iterations: number; // iterações Gauss-Seidel por subpasso
+  groundFriction: number; // 1/s
+}
+
 export interface ControlConfig {
   commandSlewPerSecond: number; // taxa máxima de variação dos comandos (unid/s)
   aimDistanceScale: number; // m de erro para saturar o comando
@@ -92,6 +111,7 @@ export interface PhysicsConfig {
   world: WorldConfig;
   kite: KiteConfig;
   tether: TetherConfig;
+  line: LineConfig;
   control: ControlConfig;
   wind: WindConfig;
   /** Passo fixo (agents.md §6). */
@@ -129,6 +149,23 @@ export const defaultPhysicsConfig: PhysicsConfig = {
     maxLength: 120,
     reelSpeed: 4,
     maxTension: 120,
+  },
+  line: {
+    totalLength: 120,
+    initialLength: 30,
+    minLength: 2,
+    segmentLength: 1,
+    linearDensity: 0.0008,
+    axialStiffness: 2500,
+    bendCompliance: 0.02,
+    bendStraightness: 0.985,
+    damping: 0.6,
+    diameter: 0.0007,
+    dragCoefficient: 1.2,
+    maxStrength: 60,
+    reelSpeed: 4,
+    iterations: 4,
+    groundFriction: 4,
   },
   control: {
     commandSlewPerSecond: 3,

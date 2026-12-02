@@ -5,13 +5,15 @@ import { clamp, dot, length, scale, sub, vec3 } from '../math/index';
 /**
  * Linha PROVISÓRIA da Etapa 2: uma única mola-amortecedor unilateral (só puxa quando esticada).
  * Existe apenas para dar à pipa um ponto de ancoragem testável; NÃO é a linha física do jogo.
- * Será substituída pelo StringPhysics (XPBD) na Etapa 3 através da mesma interface: LineForceSource.
+ * Desde a Etapa 3 o padrão é o StringLine (XPBD); esta classe fica como referência/teste (lineModel: 'simple').
  */
 export interface LineForceSource {
-  /** Força da linha sobre a pipa. */
-  forceOnKite(kitePos: Vec3, kiteVel: Vec3): Vec3;
-  /** Recolhe (+) ou solta (−) linha. */
+  /** Avança a linha por h segundos e devolve a força dela sobre a pipa (N). */
+  step(h: number, kitePos: Vec3, kiteVel: Vec3, wind: (p: Vec3) => Vec3): Vec3;
+  /** Recolhe (+) ou solta (−) linha; `rate` em fração de reelSpeed (−1..1). */
   reel(rate: number, dt: number): void;
+  /** Recolhimento direto em m/s (puxada rápida). */
+  reelBy?(metersPerSecond: number, dt: number): void;
   readonly releasedLength: number;
   readonly tension: number;
 }
@@ -32,6 +34,10 @@ export class SimpleTether implements LineForceSource {
   /** Recolhimento direto em m/s (puxada rápida). */
   reelBy(metersPerSecond: number, dt: number): void {
     this.releasedLength = clamp(this.releasedLength - metersPerSecond * dt, this.cfg.minLength, this.cfg.maxLength);
+  }
+
+  step(_h: number, kitePos: Vec3, kiteVel: Vec3): Vec3 {
+    return this.forceOnKite(kitePos, kiteVel);
   }
 
   forceOnKite(kitePos: Vec3, kiteVel: Vec3): Vec3 {
