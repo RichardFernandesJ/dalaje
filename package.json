@@ -1,0 +1,22 @@
+{
+  "name": "linha-de-vento",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:client": "npm run dev -w @ldv/client",
+    "dev:server": "npm run dev -w @ldv/server",
+    "build": "npm run build -w @ldv/client",
+    "typecheck": "tsc -b",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@ldv/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@ldv/shared": "*",
+    "@ldv/physics": "*",
+    "colyseus.js": "^0.16.0",
+    "pixi.js": "^8.0.0"
+  },
+  "devDependencies": { "vite": "^7.0.0" }
+}
