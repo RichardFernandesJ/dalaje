@@ -12,7 +12,8 @@
     "dev:server": "npm run dev -w @ldv/server",
     "build": "npm run build -w @ldv/client",
     "typecheck": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sim:kite": "tsx scripts/simulate-kite.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
