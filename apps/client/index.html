@@ -18,6 +18,11 @@
       .good { background: #6fd36b; } .warn { background: #f2c84b; } .bad { background: #e5503f; }
       .wind { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 12px; background: rgba(16,20,28,.78); border: 2px solid #5b6b86; }
       .wind .arrow { display: inline-block; font-size: 1.3em; }
+      .menu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(16,20,28,.72); }
+      .menu h1 { margin: 0 0 10px; font-size: clamp(28px, 5vw, 60px); }
+      .menu button { font: inherit; font-size: 1.1em; padding: 10px 26px; min-width: 320px; cursor: pointer; background: #1d2a3a; color: #fff; border: 3px solid #fff; }
+      .menu button:hover { background: #2d4a6a; }
+      .menu small { opacity: .7; }
       .banner { display: none; position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: clamp(24px, 5vw, 64px); font-weight: bold; text-align: center; padding: 14px 40px; background: rgba(16,20,28,.85); border: 3px solid #fff; }
       .banner small { display: block; font-size: .25em; margin-top: 8px; font-weight: normal; }
       .help { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); padding: 4px 10px; background: rgba(16,20,28,.7); font-size: .85em; white-space: nowrap; }

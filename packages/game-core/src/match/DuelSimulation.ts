@@ -86,6 +86,23 @@ export class DuelSimulation {
     return out;
   }
 
+  /**
+   * Abandono: o jogador que desiste perde a linha (cortada no carretel) e, portanto, a rodada.
+   * Usado pelo servidor quando a reconexão expira.
+   */
+  forfeit(player: number): DuelEvent[] {
+    const sim = this.sims[player];
+    if (!sim || !sim.kite.connected || this.status !== 'running') return [];
+    const out: DuelEvent[] = [];
+    sim.breakLine(0);
+    out.push({ type: ServerEvent.LINE_BROKEN, tick: this.tick, player, data: { segment: 0, cause: 'forfeit', tension: 0 } });
+    out.push({ type: ServerEvent.KITE_LOST, tick: this.tick, player });
+    out.push({ type: ServerEvent.PLAYER_ELIMINATED, tick: this.tick, player });
+    this.evaluate(out);
+    this.events.push(...out);
+    return out;
+  }
+
   /** Acumulador de tempo real: executa quantos ciclos fixos couberem em `frameSeconds` (cliente local / servidor). */
   advance(frameSeconds: number): DuelEvent[] {
     this.accumulator += Math.min(frameSeconds, 0.25);

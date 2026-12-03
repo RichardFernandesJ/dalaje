@@ -51,3 +51,5 @@ export const TrajectoryEvent = {
 } as const;
 
 export type TrajectoryEventName = (typeof TrajectoryEvent)[keyof typeof TrajectoryEvent];
+
+export * from './messages';

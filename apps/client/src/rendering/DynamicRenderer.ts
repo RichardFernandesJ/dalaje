@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Vec3 } from '@ldv/shared';
-import { kiteNormal, kiteNose, rotateVec, type KiteSimulation, type LineContact, type StringLine } from '@ldv/physics';
+import { kiteNormal, kiteNose, rotateVec } from '@ldv/physics';
+import type { RenderContact, RenderKite, RenderLine, WindAt } from './views';
 import type { IsoCamera } from '../camera/isometric';
 import { PAL, PLAYER_COLORS, lerpColor } from './palette';
 
@@ -35,19 +36,19 @@ export class DynamicRenderer {
     return { x: -2 + Math.random() * 56, y: -22 + Math.random() * 44, z: Math.random() * 32 };
   }
 
-  render(sims: KiteSimulation[], contacts: LineContact[], time: number, dt: number, broken: Array<{ p: Vec3 }>) {
+  render(sims: RenderKite[], contacts: RenderContact[], time: number, dt: number, broken: Array<{ p: Vec3 }>, windAt: WindAt) {
     const sh = this.shadows.clear();
     const ln = this.lines.clear();
     const kt = this.kites.clear();
     const fx = this.fx.clear();
     const wd = this.wind.clear();
 
-    this.drawWind(wd, sims[0]!, time, dt);
+    this.drawWind(wd, windAt, time, dt);
     sims.forEach((s, i) => {
       const col = PLAYER_COLORS[i % PLAYER_COLORS.length]!;
-      this.drawLineShadow(sh, s.line as StringLine);
+      this.drawLineShadow(sh, s.line);
       this.drawKiteShadow(sh, s);
-      this.drawLine(ln, s.line as StringLine, col.line, col.main);
+      this.drawLine(ln, s.line, col.line, col.main);
       this.drawKite(kt, s, col, time);
     });
     this.updateSparks(fx, contacts, dt);
@@ -55,9 +56,9 @@ export class DynamicRenderer {
     this.drawFlash(fx, dt);
   }
 
-  private drawWind(g: Graphics, sim: KiteSimulation, time: number, dt: number) {
+  private drawWind(g: Graphics, windAt: WindAt, time: number, dt: number) {
     for (const s of this.streaks) {
-      const v = sim.wind.sample(s.p, time);
+      const v = windAt(s.p, time);
       s.p = { x: s.p.x + v.x * dt * 1.2, y: s.p.y + v.y * dt * 1.2, z: s.p.z + v.z * dt * 1.2 };
       if (s.p.x > 56 || s.p.x < -4 || Math.abs(s.p.y) > 23 || s.p.z > 34 || s.p.z < 0) s.p = { ...this.randomWindPos(), x: -2 };
       const a = this.cam.projectF(s.p);
@@ -66,7 +67,7 @@ export class DynamicRenderer {
     }
   }
 
-  private drawLineShadow(g: Graphics, line: StringLine) {
+  private drawLineShadow(g: Graphics, line: RenderLine) {
     const n = line.particleCount;
     let first = true;
     for (let i = 0; i < n; i += 2) {
@@ -78,12 +79,12 @@ export class DynamicRenderer {
     g.stroke({ width: 1, color: PAL.shadow, alpha: 0.35 });
   }
 
-  private drawKiteShadow(g: Graphics, s: KiteSimulation) {
+  private drawKiteShadow(g: Graphics, s: RenderKite) {
     const pts = this.kiteVerts(s).map((v) => this.cam.projectF({ x: v.x, y: v.y, z: 0 }));
     g.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color: PAL.shadow, alpha: 0.35 });
   }
 
-  private kiteVerts(s: KiteSimulation): Vec3[] {
+  private kiteVerts(s: RenderKite): Vec3[] {
     const q = s.kite.orientation, pos = s.kite.position;
     return KITE_SHAPE.map(([x, y]) => {
       const r = rotateVec(q, { x, y, z: 0 });
@@ -91,7 +92,7 @@ export class DynamicRenderer {
     });
   }
 
-  private drawLine(g: Graphics, line: StringLine, color: number, main: number) {
+  private drawLine(g: Graphics, line: RenderLine, color: number, main: number) {
     const pts: Array<{ x: number; y: number }> = [];
     for (let i = 0; i < line.particleCount; i++) pts.push(this.cam.projectF(line.position(i)));
     const cut = line.cutIndex;
@@ -117,12 +118,12 @@ export class DynamicRenderer {
     void minInt;
   }
 
-  private drawKite(g: Graphics, s: KiteSimulation, col: { main: number; dark: number }, time: number) {
+  private drawKite(g: Graphics, s: RenderKite, col: { main: number; dark: number }, time: number) {
     const verts = this.kiteVerts(s).map((v) => this.cam.projectF(v));
     const c = this.cam.projectF(s.kite.position);
     // rabiola: segue o escoamento relativo, com ondulação
     const nose = kiteNose(s.kite), n = kiteNormal(s.kite);
-    const vrel = { x: s.kite.velocity.x - (s.lastAero ? 0 : 0), y: s.kite.velocity.y, z: s.kite.velocity.z };
+    const vrel = { x: s.kite.velocity.x, y: s.kite.velocity.y, z: s.kite.velocity.z };
     const sp = Math.hypot(vrel.x, vrel.y, vrel.z);
     const back = sp > 1 ? { x: -vrel.x / sp, y: -vrel.y / sp, z: -vrel.z / sp - 0.35 } : { x: -nose.x, y: -nose.y, z: -nose.z - 0.35 };
     const bl = Math.hypot(back.x, back.y, back.z) || 1;
@@ -152,7 +153,7 @@ export class DynamicRenderer {
     if (!s.kite.connected) g.circle(c.x, c.y, 7).stroke({ width: 1, color: 0xffffff, alpha: 0.5 });
   }
 
-  private updateSparks(g: Graphics, contacts: LineContact[], dt: number) {
+  private updateSparks(g: Graphics, contacts: RenderContact[], dt: number) {
     for (const c of contacts) {
       const rate = Math.min(1, c.slideSpeed * c.normalForce * 0.08 + (c.slideSpeed > 0.5 ? 0.15 : 0));
       if (Math.random() < rate) {
