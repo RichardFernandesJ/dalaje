@@ -1,1 +1,1 @@
-export {}; // Módulo cutting: implementado nas etapas seguintes.
+export * from './CuttingSystem';

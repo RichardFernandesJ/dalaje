@@ -29,6 +29,7 @@ export interface KiteConfig {
   angularDamping: number; // N·m·s
   inertia: number; // kg·m² (escalar)
   groundFriction: number; // 1/s, atrito quando a pipa está no chão
+  freeStabilityFactor: number; // fração da estabilidade aerodinâmica após o rompimento da linha
 }
 
 export interface TetherConfig {
@@ -59,6 +60,21 @@ export interface LineConfig {
   reelSpeed: number; // m/s
   iterations: number; // iterações Gauss-Seidel por subpasso
   groundFriction: number; // 1/s
+  collisionRadius: number; // m, raio de colisão do segmento (separado do diâmetro visual)
+  abrasiveness: number; // quanto esta linha desgasta a outra (cerol > comum)
+  wearResistance: number; // quanto resiste ao desgaste
+}
+
+/** Combate: colisão entre linhas, atrito, desgaste e rompimento (Etapa 4). */
+export interface CombatConfig {
+  contactMargin: number; // m, distância de captura de pares antes do subpasso (evita atravessar)
+  cellSize: number; // m, célula do broad phase espacial
+  lineFriction: number; // coeficiente de atrito entre linhas
+  wearCoefficient: number; // 1/J: Wear = wearCoefficient · FrictionPower · Δt (fração de integridade)
+  overloadRate: number; // 1/s por unidade de excesso (T/maxStrength − 1)
+  normalForceSmoothingS: number; // s, filtro da força normal de contato
+  tensionSmoothingS: number; // s, filtro da tensão usada na sobrecarga
+  breakKick: number; // rad/s por N de tensão liberada no rompimento (perda de estabilidade)
 }
 
 export interface ControlConfig {
@@ -112,6 +128,7 @@ export interface PhysicsConfig {
   kite: KiteConfig;
   tether: TetherConfig;
   line: LineConfig;
+  combat: CombatConfig;
   control: ControlConfig;
   wind: WindConfig;
   /** Passo fixo (agents.md §6). */
@@ -140,6 +157,7 @@ export const defaultPhysicsConfig: PhysicsConfig = {
     angularDamping: 0.35,
     inertia: 0.012,
     groundFriction: 3,
+    freeStabilityFactor: 0.2,
   },
   tether: {
     stiffness: 90,
@@ -166,6 +184,19 @@ export const defaultPhysicsConfig: PhysicsConfig = {
     reelSpeed: 4,
     iterations: 4,
     groundFriction: 4,
+    collisionRadius: 0.03,
+    abrasiveness: 1,
+    wearResistance: 1,
+  },
+  combat: {
+    contactMargin: 0.3,
+    cellSize: 2,
+    lineFriction: 0.35,
+    wearCoefficient: 0.04,
+    overloadRate: 4,
+    normalForceSmoothingS: 0.05,
+    tensionSmoothingS: 0.03,
+    breakKick: 0.15,
   },
   control: {
     commandSlewPerSecond: 3,

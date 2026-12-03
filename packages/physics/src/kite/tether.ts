@@ -14,6 +14,8 @@ export interface LineForceSource {
   reel(rate: number, dt: number): void;
   /** Recolhimento direto em m/s (puxada rápida). */
   reelBy?(metersPerSecond: number, dt: number): void;
+  /** Rompe a linha no segmento `i` (só o StringLine tem segmentos). */
+  cutAt?(segment: number): void;
   readonly releasedLength: number;
   readonly tension: number;
 }

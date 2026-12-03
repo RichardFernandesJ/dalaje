@@ -44,14 +44,24 @@ export class StringLine implements LineForceSource {
   segmentTension: Float64Array;
   /** Desgaste acumulado e integridade por segmento (usados pelo CuttingSystem na Etapa 4). */
   wear: Float64Array;
+  /** Dano acumulado por sobrecarga de tração (fração de integridade). */
+  overload: Float64Array;
   integrity: Float64Array;
+  /** Tensão filtrada (N), usada na sobrecarga para ignorar picos numéricos de um subpasso. */
+  smoothTension: Float64Array;
+  /** Segmento rompido (-1 = intacta). */
+  cutIndex = -1;
+  collisionRadius: number;
 
   tension = 0; // módulo da força sobre a pipa no último passo
   maxTension = 0; // maior tensão entre segmentos
   broken = false;
+  /** Constante de tempo do filtro de tensão (s); o CombatConfig ajusta. */
+  smoothingS = 0.03;
   private rest: number;
 
-  constructor(public anchor: Vec3, public cfg: LineConfig, private world: WorldConfig, kiteStart: Vec3) {
+  constructor(public anchor: Vec3, public cfg: LineConfig, private world: WorldConfig, kiteStart: Vec3, public id = 0) {
+    this.collisionRadius = cfg.collisionRadius;
     this.rest = cfg.segmentLength;
     this.cap = Math.ceil(cfg.totalLength / cfg.segmentLength) + 4;
     const c3 = this.cap * 3;
@@ -73,6 +83,8 @@ export class StringLine implements LineForceSource {
     this.segmentTension = new Float64Array(this.cap);
     this.wear = new Float64Array(this.cap);
     this.integrity = new Float64Array(this.cap).fill(1);
+    this.overload = new Float64Array(this.cap);
+    this.smoothTension = new Float64Array(this.cap);
     this.layout(kiteStart, cfg.initialLength);
   }
 
@@ -135,6 +147,10 @@ export class StringLine implements LineForceSource {
     this.firstLen = Math.max(this.firstLen, 1e-3);
   }
 
+  private segArrays() {
+    return [this.wear, this.overload, this.integrity, this.segmentTension, this.smoothTension];
+  }
+
   private shift(arr: Float64Array, stride: number, from: number, to: number, n: number) {
     arr.copyWithin(to * stride, from * stride, (from + n) * stride);
   }
@@ -143,14 +159,17 @@ export class StringLine implements LineForceSource {
     const n = this.count;
     this.shift(this.x, 3, 1, 2, n - 1);
     this.shift(this.v, 3, 1, 2, n - 1);
-    for (const a of [this.wear, this.integrity, this.segmentTension]) this.shift(a, 1, 1, 2, n - 1);
+    for (const a of this.segArrays()) this.shift(a, 1, 1, 2, n - 1);
     const t = (this.firstLen - this.rest) / this.firstLen;
     for (let c = 0; c < 3; c++) {
       this.x[3 + c] = this.x[c]! + (this.x[6 + c]! - this.x[c]!) * t;
       this.v[3 + c] = 0.5 * (this.v[c]! + this.v[6 + c]!);
     }
     this.wear[1] = this.wear[0]!;
+    this.overload[1] = this.overload[0]!;
     this.integrity[1] = this.integrity[0]!;
+    this.smoothTension[1] = this.smoothTension[0]!;
+    if (this.cutIndex > 0) this.cutIndex++;
     this.firstLen -= this.rest;
     this.count++;
   }
@@ -159,7 +178,8 @@ export class StringLine implements LineForceSource {
     const n = this.count;
     this.shift(this.x, 3, 2, 1, n - 2);
     this.shift(this.v, 3, 2, 1, n - 2);
-    for (const a of [this.wear, this.integrity, this.segmentTension]) this.shift(a, 1, 2, 1, n - 2);
+    for (const a of this.segArrays()) this.shift(a, 1, 2, 1, n - 2);
+    if (this.cutIndex > 0) this.cutIndex = Math.max(0, this.cutIndex - 1);
     this.firstLen += this.rest;
     this.count--;
   }
@@ -238,7 +258,7 @@ export class StringLine implements LineForceSource {
         const d = Math.hypot(dx, dy, dz);
         const r = this.segRest(i);
         const Ci = d - r;
-        const active = d > 1e-12 && (Ci > 0 || this.lam[i]! < 0);
+        const active = i !== this.cutIndex && d > 1e-12 && (Ci > 0 || this.lam[i]! < 0);
         if (!active) {
           nx[i] = ny[i] = nz[i] = 0;
           B[i] = 1; R[i] = 0; this.act[i] = 0;
@@ -281,6 +301,7 @@ export class StringLine implements LineForceSource {
     };
 
     const solveBend = (i: number) => {
+      if (this.cutIndex >= 0 && (i === this.cutIndex || i === this.cutIndex - 1)) return;
       const a = 3 * i, c = 3 * (i + 2);
       const dx = xp[a]! - xp[c]!, dy = xp[a + 1]! - xp[c + 1]!, dz = xp[a + 2]! - xp[c + 2]!;
       const d = Math.hypot(dx, dy, dz);
@@ -328,6 +349,8 @@ export class StringLine implements LineForceSource {
       this.segmentTension[i] = t;
       if (t > this.maxTension) this.maxTension = t;
     }
+    const kS = 1 - Math.exp(-h / Math.max(this.smoothingS, 1e-6));
+    for (let i = 0; i < n - 1; i++) this.smoothTension[i] = this.smoothTension[i]! + kS * (this.segmentTension[i]! - this.smoothTension[i]!);
     // última restrição de distância: ∇_kite C = (x_kite − x_prev)/|…|, força = λ ∇C / h²
     const p = 3 * (n - 2);
     let fx = 0, fy = 0, fz = 0;
@@ -348,8 +371,44 @@ export class StringLine implements LineForceSource {
         fx += s * dx; fy += s * dy; fz += s * dz;
       }
     }
+    if (this.broken) {
+      this.tension = 0;
+      return { x: 0, y: 0, z: 0 };
+    }
     this.tension = Math.hypot(fx, fy, fz);
-    return this.broken ? { x: 0, y: 0, z: 0 } : { x: fx, y: fy, z: fz };
+    return { x: fx, y: fy, z: fz };
+  }
+
+  /** Rompe a linha no segmento `i`: as duas metades ficam livres e a pipa deixa de receber força. */
+  cutAt(i: number): void {
+    this.cutIndex = clamp(i, 0, this.count - 2);
+    this.broken = true;
+    this.segmentTension[this.cutIndex] = 0;
+    this.smoothTension[this.cutIndex] = 0;
+  }
+
+  // --- interface de colisão (CollisionBody) ---
+  velocity(i: number, out: Vec3 = { x: 0, y: 0, z: 0 }): Vec3 {
+    out.x = this.v[3 * i]!;
+    out.y = this.v[3 * i + 1]!;
+    out.z = this.v[3 * i + 2]!;
+    return out;
+  }
+  invMass(i: number): number {
+    return i === 0 || i === this.count - 1 ? 0 : 1 / (0.5 * this.cfg.linearDensity * (this.segRest(i - 1) + this.segRest(i)));
+  }
+  nudge(i: number, dx: number, dy: number, dz: number): void {
+    this.x[3 * i] = this.x[3 * i]! + dx;
+    this.x[3 * i + 1] = this.x[3 * i + 1]! + dy;
+    this.x[3 * i + 2] = this.x[3 * i + 2]! + dz;
+  }
+  addVelocity(i: number, dx: number, dy: number, dz: number): void {
+    this.v[3 * i] = this.v[3 * i]! + dx;
+    this.v[3 * i + 1] = this.v[3 * i + 1]! + dy;
+    this.v[3 * i + 2] = this.v[3 * i + 2]! + dz;
+  }
+  segmentActive(i: number): boolean {
+    return i !== this.cutIndex;
   }
 
   /** Fator de rigidez por integridade (1 = intacta). Hook para o CuttingSystem (Etapa 4). */

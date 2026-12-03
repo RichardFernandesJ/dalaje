@@ -81,7 +81,7 @@ export function computeTorque(cfg: KiteConfig, state: KiteState, wind: Vec3, q: 
 
     const alphaT = clamp((cfg.trimAngleDeg + clamp(cmd.pitch, -1, 1) * cfg.maxPitchOffsetDeg), cfg.minAngleDeg, cfg.maxAngleDeg) * DEG;
     const nT = add(scale(w, Math.sin(alphaT)), scale(u, Math.cos(alphaT)));
-    const gain = cfg.stabilityGain * q * cfg.area;
+    const gain = cfg.stabilityGain * q * cfg.area * (state.connected ? 1 : cfg.freeStabilityFactor);
     torque = add(torque, scale(cross(nS, nT), gain));
   }
 

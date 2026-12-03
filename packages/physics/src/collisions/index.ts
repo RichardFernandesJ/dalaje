@@ -1,1 +1,2 @@
-export {}; // Módulo collisions: implementado nas etapas seguintes.
+export * from './closest';
+export * from './LineCollisionEngine';
