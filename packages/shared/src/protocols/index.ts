@@ -37,3 +37,17 @@ export interface Envelope<T = unknown> {
   type: ClientEventName | ServerEventName;
   payload: T;
 }
+
+/** Eventos de trajetória (catálogo trajetorias_linhas.txt, §10). */
+export const TrajectoryEvent = {
+  MOVE_STARTED: 'kite.move.started',
+  MOVE_UPDATED: 'kite.move.updated',
+  MOVE_COMPLETED: 'kite.move.completed',
+  STABILITY_CHANGED: 'kite.stability.changed',
+  WIND_GUST: 'kite.wind.gust',
+  POSITION_RECOVERED: 'kite.position.recovered',
+  OPPONENT_PROXIMITY: 'kite.opponent.proximity',
+  TRAJECTORY_CROSSED: 'kite.trajectory.crossed',
+} as const;
+
+export type TrajectoryEventName = (typeof TrajectoryEvent)[keyof typeof TrajectoryEvent];

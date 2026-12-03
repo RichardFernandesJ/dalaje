@@ -34,6 +34,7 @@ const slew = (cur: number, target: number, maxDelta: number) => cur + clamp(targ
  * O mouse define só a posição desejada; os comandos mudam no máximo `commandSlewPerSecond`/s,
  * e a pipa só responde através da física. Não há teletransporte nem impulso mágico.
  *
+ *  - erro de mira (previsto: posição + velocidade·predictionS)
  *  - erro de mira horizontal → `steer` (inclina a sustentação para o lado do alvo)
  *  - erro de altura          → `pitch` (mais ângulo de ataque para subir)
  *  - A/D                      → ajuste lateral: gira o `steer` em torno do eixo carretel→pipa
@@ -54,7 +55,7 @@ export class HybridController {
     return this.cooldown;
   }
 
-  update(input: ControlInput, kitePos: Vec3, anchor: Vec3, dt: number): ControlOutput {
+  update(input: ControlInput, kitePos: Vec3, anchor: Vec3, dt: number, kiteVel: Vec3 = vec3()): ControlOutput {
     const c = this.cfg;
     const gain = input.fineAdjust ? c.fineAdjustFactor : 1;
 
@@ -62,9 +63,11 @@ export class HybridController {
     let pitchT = 0;
     let steerT = vec3();
     if (input.aim) {
-      const ex = input.aim.x - kitePos.x;
-      const ey = input.aim.y - kitePos.y;
-      const ez = input.aim.z - kitePos.z;
+      // erro previsto: compara o alvo com onde a pipa estará em `predictionS` segundos (amortece oscilações)
+      const tau = c.predictionS;
+      const ex = input.aim.x - (kitePos.x + kiteVel.x * tau);
+      const ey = input.aim.y - (kitePos.y + kiteVel.y * tau);
+      const ez = input.aim.z - (kitePos.z + kiteVel.z * tau);
       pitchT = clamp(ez / c.aimDistanceScale, -1, 1) * gain;
       const h = Math.hypot(ex, ey);
       if (h > 1e-6) steerT = scale({ x: ex / h, y: ey / h, z: 0 }, clamp(h / c.aimDistanceScale, 0, 1) * gain);

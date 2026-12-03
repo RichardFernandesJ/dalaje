@@ -1,0 +1,147 @@
+LINHA DE VENTO — CATÁLOGO BÁSICO DE TRAJETÓRIAS Versão: 1.0
+
+OBJETIVO Mapear os movimentos básicos das pipas no combate virtual. Cada
+manobra representa uma trajetória 3D. O resultado depende da posição,
+velocidade, vento, estabilidade e habilidade do jogador. Este catálogo
+descreve movimentação e posicionamento no jogo, não técnicas reais de
+corte ou uso de linhas cortantes.
+
+1.  MOVIMENTOS RETOS
+
+-   Avanço: deslocamento para a frente.
+-   Recuo: afastamento do adversário.
+-   Subida: ganho de altitude.
+-   Descida: perda de altitude.
+-   Travessia esquerda-direita: deslocamento lateral para a direita.
+-   Travessia direita-esquerda: deslocamento lateral para a esquerda.
+-   Diagonal ascendente: avanço lateral com subida.
+-   Diagonal descendente: avanço lateral com descida.
+-   Parada/estacionário: manter posição aproximada.
+
+2.  CURVAS E ARCOS
+
+-   Curva aberta à esquerda: arco amplo para a esquerda.
+-   Curva aberta à direita: arco amplo para a direita.
+-   Curva fechada à esquerda: mudança rápida de direção à esquerda.
+-   Curva fechada à direita: mudança rápida de direção à direita.
+-   Arco ascendente: curva que termina mais alta.
+-   Arco descendente: curva que termina mais baixa.
+-   Meia-volta: inversão de direção em arco.
+-   Curva em S: duas curvas consecutivas em sentidos opostos.
+
+3.  TRAJETÓRIAS CIRCULARES
+
+-   Círculo à esquerda: volta completa no sentido anti-horário.
+-   Círculo à direita: volta completa no sentido horário.
+-   Espiral ascendente: círculos com ganho gradual de altitude.
+-   Espiral descendente: círculos com perda gradual de altitude.
+-   Órbita ampla: círculo de raio grande.
+-   Órbita compacta: círculo de raio pequeno.
+-   Oito horizontal: duas voltas conectadas em sentidos opostos.
+-   Oito vertical: trajetória em formato de oito num plano vertical.
+
+4.  MUDANÇAS DE RITMO
+
+-   Aceleração: aumento gradual da velocidade.
+-   Desaceleração: redução gradual da velocidade.
+-   Impulso curto: aceleração breve.
+-   Pausa de controle: redução de movimento para estabilizar.
+-   Retomada: voltar a acelerar após a pausa.
+-   Alternância: sequência de aceleração e desaceleração.
+
+5.  MANOBRAS DE POSICIONAMENTO
+
+-   Aproximação: reduzir a distância até o adversário.
+-   Afastamento: aumentar a distância.
+-   Deslocamento paralelo: acompanhar o adversário mantendo distância.
+-   Cruzamento de trajetórias: os caminhos das duas pipas se cruzam.
+-   Contorno: passar ao redor de uma região ou referência.
+-   Mudança de lado: passar de um lado do adversário para o outro.
+-   Ganho de altitude: buscar posição superior.
+-   Recuperação de posição: retornar a uma zona estável após perder
+    controle.
+
+6.  MANOBRAS COMBINADAS
+
+-   Avanço + subida.
+-   Avanço + curva à esquerda.
+-   Avanço + curva à direita.
+-   Recuo + descida.
+-   Curva em S + subida.
+-   Meia-volta + afastamento.
+-   Espiral + saída em diagonal.
+-   Oito + estabilização.
+-   Aproximação + deslocamento lateral.
+-   Deslocamento lateral + subida.
+
+7.  ESTADOS DA PIPA
+
+-   Estável: movimento controlado.
+-   Instável: oscilação acima do normal.
+-   Em aceleração: velocidade aumentando.
+-   Em desaceleração: velocidade diminuindo.
+-   Em recuperação: corrigindo a trajetória.
+-   Sob rajada: vento alterando temporariamente o movimento.
+-   Fora da zona de controle: jogador precisa recuperar a posição.
+
+8.  DADOS QUE O JOGO DEVE REGISTRAR Para cada manobra, registrar:
+
+-   Código e nome da manobra.
+-   Posição inicial (X, Y, Z).
+-   Posição final (X, Y, Z).
+-   Direção inicial e final.
+-   Velocidade inicial e final.
+-   Raio da curva, quando houver.
+-   Duração.
+-   Intensidade e direção do vento.
+-   Nível de estabilidade.
+-   Jogador responsável.
+
+9.  REGRAS DE IMPLEMENTAÇÃO
+
+-   Todas as trajetórias devem funcionar em espaço 3D.
+-   A câmera World apenas apresenta o mundo; não deve alterar a física.
+-   O controle híbrido combina comandos do jogador com resposta física.
+-   As manobras devem ser contínuas, sem teletransporte.
+-   O vento deve influenciar a trajetória de forma gradual.
+-   Deve existir limite de aceleração, velocidade e rotação.
+-   O servidor deve validar posição, velocidade e eventos para evitar
+    trapaças.
+-   As mesmas condições iniciais devem produzir resultados
+    reproduzíveis.
+-   O sistema deve permitir combinar manobras sem criar movimentos
+    impossíveis.
+
+10. NOMES DE EVENTOS SUGERIDOS kite.move.started kite.move.updated
+    kite.move.completed kite.stability.changed kite.wind.gust
+    kite.position.recovered kite.opponent.proximity
+    kite.trajectory.crossed
+
+11. ESCOPO DO PRIMEIRO PROTÓTIPO Implementar primeiro:
+
+12. Avanço e recuo.
+
+13. Subida e descida.
+
+14. Travessias laterais.
+
+15. Curvas abertas e fechadas.
+
+16. Meia-volta.
+
+17. Curva em S.
+
+18. Círculo e espiral.
+
+19. Aceleração e desaceleração.
+
+20. Cruzamento de trajetórias.
+
+21. Recuperação de estabilidade.
+
+CRITÉRIO DE CONCLUSÃO O jogador deve conseguir executar cada trajetória,
+combinar movimentos, sentir a influência do vento e manter controle
+previsível da pipa. As manobras devem ser legíveis para o adversário e
+sincronizadas no multiplayer.
+
+FIM DO DOCUMENTO

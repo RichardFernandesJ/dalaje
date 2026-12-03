@@ -80,6 +80,7 @@ export interface CombatConfig {
 export interface ControlConfig {
   commandSlewPerSecond: number; // taxa máxima de variação dos comandos (unid/s)
   aimDistanceScale: number; // m de erro para saturar o comando
+  predictionS: number; // s, antecipação pela velocidade (amortecimento do controlador)
   fineAdjustFactor: number; // multiplicador do botão direito
   lateralAdjust: number; // contribuição de A/D (0..1)
   quickPull: {
@@ -180,7 +181,7 @@ export const defaultPhysicsConfig: PhysicsConfig = {
     damping: 0.6,
     diameter: 0.0007,
     dragCoefficient: 1.2,
-    maxStrength: 60,
+    maxStrength: 110,
     reelSpeed: 4,
     iterations: 4,
     groundFriction: 4,
@@ -192,7 +193,7 @@ export const defaultPhysicsConfig: PhysicsConfig = {
     contactMargin: 0.3,
     cellSize: 2,
     lineFriction: 0.35,
-    wearCoefficient: 0.04,
+    wearCoefficient: 0.025,
     overloadRate: 4,
     normalForceSmoothingS: 0.05,
     tensionSmoothingS: 0.03,
@@ -201,6 +202,7 @@ export const defaultPhysicsConfig: PhysicsConfig = {
   control: {
     commandSlewPerSecond: 3,
     aimDistanceScale: 12,
+    predictionS: 0.9,
     fineAdjustFactor: 0.4,
     lateralAdjust: 0.5,
     quickPull: { reelBoost: 6, pitchBoost: 0.5, durationS: 0.35, cooldownS: 2 },

@@ -48,7 +48,7 @@ export class KiteSimulation {
   /** Início do ciclo: controlador e recolhimento (uma vez por ciclo fixo). */
   beginTick(): void {
     const dt = this.dt;
-    this.out = this.controller.update(this.kite.connected ? this.input : neutralInput(), this.kite.position, this.anchor, dt);
+    this.out = this.controller.update(this.kite.connected ? this.input : neutralInput(), this.kite.position, this.anchor, dt, this.kite.velocity);
     if (this.kite.connected) {
       this.line.reel(this.out.reel, dt);
       this.line.reelBy?.(this.out.quickPullReel, dt);

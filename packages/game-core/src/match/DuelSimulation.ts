@@ -39,6 +39,7 @@ export class DuelSimulation {
   tick = 0;
   lastContacts: LineContact[] = [];
   private touching = new Set<string>();
+  private accumulator = 0;
 
   constructor(setups: DuelPlayerSetup[], public readonly config: PhysicsConfig = defaultPhysicsConfig) {
     this.sims = setups.map((s, i) => new KiteSimulation(mergeConfig(s.overrides ?? {}, config), s.anchor, s.kiteStart, 'xpbd', i));
@@ -82,6 +83,19 @@ export class DuelSimulation {
     this.tick++;
     this.evaluate(out);
     this.events.push(...out);
+    return out;
+  }
+
+  /** Acumulador de tempo real: executa quantos ciclos fixos couberem em `frameSeconds` (cliente local / servidor). */
+  advance(frameSeconds: number): DuelEvent[] {
+    this.accumulator += Math.min(frameSeconds, 0.25);
+    const dt = 1 / this.config.stepHz;
+    const out: DuelEvent[] = [];
+    while (this.accumulator >= dt && this.status === 'running') {
+      out.push(...this.step());
+      this.accumulator -= dt;
+    }
+    if (this.status !== 'running') this.accumulator = 0;
     return out;
   }
 

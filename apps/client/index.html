@@ -4,9 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Linha de Vento</title>
-    <style>html,body{margin:0;height:100%;background:#1b2a1f;overflow:hidden}</style>
+    <style>
+      html, body { margin: 0; height: 100%; background: #10141c; overflow: hidden; font-family: "Courier New", monospace; color: #fff; }
+      #game { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; margin: 0 auto; top: 50%; transform: translateY(-50%); }
+      #game canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; cursor: crosshair; }
+      .hud { position: absolute; inset: 0; pointer-events: none; font-size: clamp(10px, 1.25vw, 15px); text-shadow: 1px 1px 0 #000; }
+      .panel { position: absolute; top: 12px; min-width: 15em; padding: 8px 10px; background: rgba(16,20,28,.78); border: 2px solid; }
+      .row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+      .row span { width: 7em; opacity: .85; }
+      .row.small { font-size: .85em; opacity: .9; }
+      .bar { flex: 1; height: 8px; background: #2a3040; border: 1px solid #000; }
+      .bar u { display: block; height: 100%; text-decoration: none; }
+      .good { background: #6fd36b; } .warn { background: #f2c84b; } .bad { background: #e5503f; }
+      .wind { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 12px; background: rgba(16,20,28,.78); border: 2px solid #5b6b86; }
+      .wind .arrow { display: inline-block; font-size: 1.3em; }
+      .banner { display: none; position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: clamp(24px, 5vw, 64px); font-weight: bold; text-align: center; padding: 14px 40px; background: rgba(16,20,28,.85); border: 3px solid #fff; }
+      .banner small { display: block; font-size: .25em; margin-top: 8px; font-weight: normal; }
+      .help { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); padding: 4px 10px; background: rgba(16,20,28,.7); font-size: .85em; white-space: nowrap; }
+    </style>
   </head>
   <body>
+    <div id="game"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
